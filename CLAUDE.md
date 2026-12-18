@@ -1,6 +1,13 @@
-# Proyecto: App GYM
+# Proyecto: GYM Go (antes «App GYM»)
 
 App personal de Sergio para llevar el registro del gimnasio: ejercicios, rutinas, series, cargas y progreso.
+
+## Marca (2026-12-18)
+- Nombre: **GYM Go**. La carpeta, el repositorio (`app-gym`) y la clave de datos (`appgym.v1`) conservan el nombre antiguo
+  a propósito: cambiarlos rompería la URL instalada y los datos guardados.
+- Modo oscuro con **blanco y naranja**: fondo `#0d0d0d`, texto `#ffffff`, naranja `#ff7a1a` (variables en `styles.css`).
+  Sobre el naranja, el texto va casi negro (`--acc-ink`), porque el blanco no tiene contraste suficiente.
+- Logo: círculo naranja, mancuerna blanca y líneas de velocidad («Go»). Se genera con `node tools/make-icons.js .`
 
 ## Idioma
 - Responder y escribir siempre en castellano (también los textos de la app).

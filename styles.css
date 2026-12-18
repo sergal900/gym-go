@@ -1,14 +1,17 @@
+/* GYM Go: modo oscuro con blanco y naranja */
 :root {
-  --bg: #0f1115;
-  --card: #1a1d23;
-  --card2: #262b33;
-  --line: #2c323b;
-  --text: #e8eaed;
-  --muted: #9aa0a6;
-  --acc: #4f8cff;
-  --ok: #2fbf71;
-  --bad: #ff6b6b;
-  --gold: #f5c044;
+  --bg: #0d0d0d;
+  --card: #181818;
+  --card2: #252525;
+  --line: #303030;
+  --text: #ffffff;
+  --muted: #a8a8a8;
+  --acc: #ff7a1a;        /* naranja de la marca */
+  --acc-ink: #1a0c00;    /* texto sobre naranja (el blanco no tiene contraste suficiente) */
+  --acc-soft: rgba(255, 122, 26, .14);
+  --ok: #ff7a1a;         /* «hecho» también en naranja */
+  --bad: #ff4d4d;
+  --gold: #ffb020;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -33,7 +36,7 @@ p { margin: 8px 0; }
 .btn { background: var(--card2); color: var(--text); border: 0; border-radius: 10px; padding: 10px 14px;
   font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .btn:active { filter: brightness(1.2); }
-.btn.primary { background: var(--acc); color: #fff; }
+.btn.primary { background: var(--acc); color: var(--acc-ink); font-weight: 700; }
 .btn.big { display: block; width: 100%; padding: 14px; margin: 10px 0; }
 .btn.small { padding: 7px 12px; font-size: 14px; }
 .btn.ghost { background: transparent; border: 1px solid var(--line); }
@@ -41,7 +44,7 @@ p { margin: 8px 0; }
 .icon { background: none; border: 0; color: var(--muted); font-size: 18px; padding: 6px 9px; cursor: pointer; }
 .back { background: none; border: 0; color: var(--acc); font: inherit; font-size: 17px; padding: 4px 0; margin-bottom: 6px; cursor: pointer; }
 
-input, select { background: #0c0f14; color: var(--text); border: 1px solid var(--line); border-radius: 9px;
+input, select { background: #0a0a0a; color: var(--text); border: 1px solid var(--line); border-radius: 9px;
   padding: 10px; font: inherit; width: 100%; }
 input:focus, select:focus { outline: 2px solid var(--acc); outline-offset: -1px; }
 label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
@@ -60,8 +63,8 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px
 .set input::placeholder { color: #5d646e; }
 .chk { height: 44px; border-radius: 9px; border: 1px solid var(--line); background: var(--card2);
   color: var(--muted); font-size: 20px; cursor: pointer; }
-.set.done input { background: rgba(47,191,113,.12); border-color: rgba(47,191,113,.45); }
-.set.done .chk { background: var(--ok); color: #fff; border-color: var(--ok); }
+.set.done input { background: var(--acc-soft); border-color: rgba(255,122,26,.5); }
+.set.done .chk { background: var(--ok); color: var(--acc-ink); border-color: var(--ok); font-weight: 700; }
 
 /* Rutinas */
 .ritem, .rhead { display: grid; grid-template-columns: 1fr 58px 72px 76px; gap: 6px; align-items: center; }
@@ -99,20 +102,30 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px
 
 /* Temporizador de descanso */
 #rest { position: fixed; left: 10px; right: 10px; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 6;
-  max-width: 620px; margin: 0 auto; background: #1f2a3f; border: 1px solid #34507e; border-radius: 14px;
-  padding: 10px 12px; display: flex; align-items: center; gap: 8px; overflow: hidden; box-shadow: 0 6px 20px #0008; }
-#rest.over { background: #173a28; border-color: var(--ok); }
+  max-width: 620px; margin: 0 auto; background: #221509; border: 1px solid #7a3c10; border-radius: 14px;
+  padding: 10px 12px; display: flex; align-items: center; gap: 8px; overflow: hidden; box-shadow: 0 6px 20px #000a; }
+#rest.over { background: var(--acc); border-color: var(--acc); color: var(--acc-ink); }
+#rest.over .btn { background: var(--acc-ink); color: var(--text); }
 #rest .clock { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #rest .bar { position: absolute; left: 0; top: 0; height: 3px; background: var(--acc); transition: width .5s linear; }
 
 /* Barra inferior */
-nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #14171c; border-top: 1px solid var(--line);
+nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #121212; border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 nav button { flex: 1; background: none; border: 0; color: var(--muted); font: 11px system-ui, sans-serif; padding: 7px 0 8px;
   display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer; }
-nav button span { font-size: 21px; filter: grayscale(1) opacity(.65); }
-nav button.on { color: var(--acc); font-weight: 600; }
-nav button.on span { filter: none; }
+nav button { position: relative; }
+nav button span { font-size: 21px; filter: grayscale(1) opacity(.6); }
+nav button.on { color: var(--acc); font-weight: 700; }
+nav button.on span { filter: grayscale(1) brightness(1.8); }
+nav button.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px;
+  border-radius: 0 0 3px 3px; background: var(--acc); }
+
+/* Marca */
+.brand { display: flex; align-items: center; gap: 10px; margin: 4px 0 2px; }
+.brand img { width: 40px; height: 40px; border-radius: 50%; }
+.brand span { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.brand b { color: var(--acc); font-style: italic; }
 
 /* Hoja modal */
 #modal { position: fixed; inset: 0; background: #000a; z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
@@ -122,5 +135,4 @@ nav button.on span { filter: none; }
 .pr { padding: 8px 0; border-bottom: 1px solid var(--line); }
 
 #toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 20;
-  background: #333a; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background-color: #2b313b;
-  border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; font-size: 15px; }
+  background-color: #262626; border: 1px solid var(--acc); padding: 10px 16px; border-radius: 12px; font-size: 15px; }

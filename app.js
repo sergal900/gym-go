@@ -1,6 +1,7 @@
 'use strict';
 
 /* ============ Datos ============ */
+// La clave se mantiene aunque la app ahora se llame GYM Go: así no se pierden los datos guardados.
 const KEY = 'appgym.v1';
 const MUSCLES = ['Pecho', 'Espalda', 'Piernas', 'Glúteos', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Otros'];
 const DEFAULT_EX = [
@@ -135,7 +136,8 @@ function vEntrenar() {
   const w = db.active;
   if (!w) {
     const last = finished()[0];
-    return `<h1>Entrenar</h1>
+    return `<div class="brand"><img src="icon-192.png" alt=""><span>GYM <b>Go</b></span></div>
+      <p class="muted">¿Qué entrenamos hoy?</p>
       <button class="btn big primary" data-a="startFree">Empezar entrenamiento libre</button>
       <h2>Empezar desde una rutina</h2>
       ${db.routines.length ? db.routines.map(r => {
@@ -407,7 +409,7 @@ function vAjustes() {
     </div>
     <h2>Zona peligrosa</h2>
     <button class="btn big ghost danger" data-a="wipe">Borrar todos los datos</button>
-    <p class="muted small" style="text-align:center">App GYM · v1</p>`;
+    <p class="muted small" style="text-align:center">GYM Go · v2</p>`;
 }
 
 const VIEWS = { entrenar: vEntrenar, historial: vHistorial, rutinas: vRutinas, ejercicios: vEjercicios, ajustes: vAjustes };
@@ -465,7 +467,7 @@ function renderRest() {
     if (ui.restMode !== 'over') {
       ui.restMode = 'over'; ui.restDoneAt = Date.now(); alarm();
       el.className = 'over';
-      el.innerHTML = `<b class="grow">✅ ¡Descanso terminado! A por la siguiente serie</b><button class="btn small" data-a="restSkip">OK</button>`;
+      el.innerHTML = `<b class="grow">🔥 ¡Descanso terminado! A por la siguiente serie</b><button class="btn small" data-a="restSkip">OK</button>`;
     } else if (Date.now() - ui.restDoneAt > 5000) stopRest();
     return;
   }
@@ -628,7 +630,7 @@ const A = {
     const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `appgym-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `gymgo-copia-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },

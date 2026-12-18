@@ -1,6 +1,6 @@
 // Service worker: la app funciona sin conexión.
 // IMPORTANTE: subir el número de CACHE cada vez que se cambie algún archivo de la app.
-const CACHE = 'appgym-v1';
+const CACHE = 'gymgo-v2';
 const FILES = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
