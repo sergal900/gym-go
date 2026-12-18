@@ -5,6 +5,9 @@ App personal de Sergio para llevar el registro del gimnasio: ejercicios, rutinas
 ## Idioma
 - Responder y escribir siempre en castellano (también los textos de la app).
 
+## Skill que usar
+- `diseno-app-movil` (en `~/.claude/skills/`): diseño, pruebas a tamaño de móvil y publicación de la app. Usarla siempre al cambiar la app.
+
 ## Decisiones tomadas (2026-12-18)
 - **PWA** (app web instalable en el móvil), **solo para Sergio**, unidades en **kg**.
 - Sin servidor ni cuentas: los datos se guardan en el `localStorage` del móvil (clave `appgym.v1`).
