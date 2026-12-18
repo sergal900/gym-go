@@ -20,6 +20,40 @@ const DEFAULT_EX = [
   ['Crunch', 'Core'], ['Crunch en polea', 'Core'], ['Elevación de piernas colgado', 'Core'], ['Rueda abdominal', 'Core'],
 ];
 
+/* Fotos de ejercicios: base de datos libre free-exercise-db (licencia Unlicense, dominio público).
+   Cada ejercicio tiene dos fotos (0 = inicio del movimiento, 1 = final). */
+const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/';
+const IMG = {
+  'Press banca': 'Barbell_Bench_Press_-_Medium_Grip', 'Press inclinado con mancuernas': 'Incline_Dumbbell_Press',
+  'Press banca con mancuernas': 'Dumbbell_Bench_Press', 'Aperturas con mancuernas': 'Dumbbell_Flyes',
+  'Cruces en polea': 'Cable_Crossover', 'Fondos en paralelas': 'Dips_-_Chest_Version',
+  'Dominadas': 'Pullups', 'Jalón al pecho': 'Wide-Grip_Lat_Pulldown', 'Remo con barra': 'Bent_Over_Barbell_Row',
+  'Remo con mancuerna': 'One-Arm_Dumbbell_Row', 'Remo en polea baja': 'Seated_Cable_Rows', 'Peso muerto': 'Barbell_Deadlift',
+  'Pullover en polea': 'Straight-Arm_Pulldown', 'Sentadilla': 'Barbell_Full_Squat', 'Prensa': 'Leg_Press',
+  'Extensión de cuádriceps': 'Leg_Extensions', 'Curl femoral': 'Lying_Leg_Curls', 'Zancadas': 'Dumbbell_Lunges',
+  'Sentadilla búlgara': 'Split_Squat_with_Dumbbells', 'Peso muerto rumano': 'Romanian_Deadlift',
+  'Elevación de gemelos': 'Standing_Calf_Raises', 'Hip thrust': 'Barbell_Hip_Thrust',
+  'Patada de glúteo en polea': 'One-Legged_Cable_Kickback', 'Abducción en máquina': 'Thigh_Abductor',
+  'Press militar': 'Standing_Military_Press', 'Press de hombro con mancuernas': 'Dumbbell_Shoulder_Press',
+  'Elevaciones laterales': 'Side_Lateral_Raise', 'Pájaros': 'Seated_Bent-Over_Rear_Delt_Raise', 'Face pull': 'Face_Pull',
+  'Curl con barra': 'Barbell_Curl', 'Curl con mancuernas': 'Dumbbell_Bicep_Curl', 'Curl martillo': 'Hammer_Curls',
+  'Curl en banco Scott': 'Preacher_Curl', 'Extensión de tríceps en polea': 'Triceps_Pushdown',
+  'Press francés': 'EZ-Bar_Skullcrusher', 'Extensión por encima de la cabeza': 'Cable_Rope_Overhead_Triceps_Extension',
+  'Fondos en banco': 'Bench_Dips', 'Crunch': 'Crunches', 'Crunch en polea': 'Cable_Crunch',
+  'Elevación de piernas colgado': 'Hanging_Leg_Raise', 'Rueda abdominal': 'Ab_Roller',
+};
+/* Foto de cada grupo muscular (tarjetas de la pestaña Ejercicios) */
+const MUSCLE_IMG = { 'Pecho': 'Barbell_Bench_Press_-_Medium_Grip', 'Espalda': 'Pullups', 'Piernas': 'Barbell_Full_Squat',
+  'Glúteos': 'Barbell_Hip_Thrust', 'Hombros': 'Standing_Military_Press', 'Bíceps': 'Barbell_Curl',
+  'Tríceps': 'Triceps_Pushdown', 'Core': 'Hanging_Leg_Raise', 'Otros': 'Leg_Press' };
+/* Portadas automáticas de «Entrenar» (cambian cada día) */
+const HERO_IMG = ['Pullups/0', 'Barbell_Full_Squat/1', 'Barbell_Deadlift/0', 'Barbell_Bench_Press_-_Medium_Grip/0',
+  'Standing_Military_Press/1', 'Barbell_Hip_Thrust/1', 'Bent_Over_Barbell_Row/1'];
+const FRASES = ['Hoy suma. Mañana se nota.', 'Una serie más que la última vez.', 'La constancia levanta más que la fuerza.',
+  'No lo pienses: calienta y empieza.', 'El progreso se apunta, no se imagina.', 'Pequeños kilos, grandes cambios.',
+  'Tu único rival es tu última sesión.', 'Hoy entrenas por el tú de dentro de un año.'];
+const fedbUrl = (id, n) => IMG_BASE + id + '/' + (n || 0) + '.jpg';
+
 let _n = 0;
 const uid = () => Date.now().toString(36) + (_n++).toString(36) + Math.random().toString(36).slice(2, 6);
 const blankSet = () => ({ kg: '', reps: '', done: false });
@@ -27,7 +61,7 @@ const blankSet = () => ({ kg: '', reps: '', done: false });
 function seed() {
   return {
     version: 1,
-    exercises: DEFAULT_EX.map(([name, muscle]) => ({ id: uid(), name, muscle })),
+    exercises: DEFAULT_EX.map(([name, muscle]) => ({ id: uid(), name, muscle, img: IMG[name] || '', video: '' })),
     routines: [], workouts: [], active: null, settings: { rest: 90 },
   };
 }
@@ -36,8 +70,26 @@ function normalize(d) {
   d.workouts = d.workouts || [];
   d.active = d.active || null;
   d.settings = Object.assign({ rest: 90 }, d.settings);
+  // v3: foto (base libre) y vídeo propio por ejercicio
+  for (const e of d.exercises) {
+    if (e.img === undefined) e.img = IMG[e.name] || '';
+    if (e.video === undefined) e.video = '';
+  }
+  delete d.fotos; // las fotos propias van aparte (FKEY)
   return d;
 }
+
+/* Fotos propias (portada y ejercicios), comprimidas, en otra clave para que guardar los datos siga siendo rápido */
+const FKEY = 'appgym.fotos.v1';
+function loadFotos() {
+  try { const f = JSON.parse(localStorage.getItem(FKEY)); if (f && f.ex) return f; } catch (e) { /* */ }
+  return { hero: '', ex: {} };
+}
+function saveFotos() {
+  try { localStorage.setItem(FKEY, JSON.stringify(fotos)); return true; }
+  catch (e) { toast('⚠️ No cabe la foto: borra alguna foto propia'); return false; }
+}
+let fotos = loadFotos();
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
@@ -51,7 +103,7 @@ function save() {
 
 let db = load();
 const ui = { tab: 'entrenar', sub: null, search: '', chartMetric: 'e1rm', pick: null, pickQ: '',
-  restEnd: 0, restTotal: 0, restMode: 'off', restDoneAt: 0, ac: null };
+  restEnd: 0, restTotal: 0, restMode: 'off', restDoneAt: 0, ac: null, muscle: '', viewKey: '', justDone: null };
 
 /* ============ Utilidades ============ */
 const $ = s => document.querySelector(s);
@@ -79,6 +131,77 @@ function startOfWeek() { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
   clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 2200);
+}
+
+/* ---- Imágenes y vídeos ---- */
+/** URL de la foto de un ejercicio: la propia si la hay; si no, la de la base libre. n = 0 inicio, 1 final. */
+function exImg(ex, n) {
+  if (!ex) return '';
+  if (fotos.ex[ex.id]) return fotos.ex[ex.id];
+  return ex.img ? fedbUrl(ex.img, n) : '';
+}
+const hasOwnPhoto = ex => !!(ex && fotos.ex[ex.id]);
+/** Miniatura; sin foto, un cuadro naranja con la inicial. */
+function thumb(ex, cls) {
+  const u = exImg(ex);
+  const l = esc((ex && ex.name || '?')[0]);
+  return u ? `<img class="${cls || 'th'}" src="${esc(u)}" alt="" loading="lazy" crossorigin="anonymous" data-l="${l}" onerror="imgFail(this)">`
+    : `<span class="${cls || 'th'} ph">${l}</span>`;
+}
+/** Si una foto no carga (sin conexión la primera vez), se cambia por la inicial. */
+function imgFail(im) {
+  const s = document.createElement('span');
+  s.className = im.className + ' ph'; s.textContent = im.dataset.l || '';
+  im.replaceWith(s);
+}
+const videoUrl = ex => ex.video || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(ex.name + ' técnica gimnasio');
+const dayIndex = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+const heroUrl = () => fotos.hero || IMG_BASE + HERO_IMG[dayIndex() % HERO_IMG.length] + '.jpg';
+
+/** Reduce una foto del móvil a 720 px en JPEG para que quepa en el almacenamiento. */
+function compressPhoto(file, max) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, (max || 720) / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.72));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); ko(new Error('imagen')); };
+    im.src = url;
+  });
+}
+
+/* ---- Racha y semana ---- */
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+/** Semanas seguidas (hasta esta) con al menos un entrenamiento. Si esta semana aún no hay, cuenta desde la anterior. */
+function weekStreak() {
+  const wk = 7 * 86400000, s0 = startOfWeek();
+  const has = i => db.workouts.some(w => w.start >= s0 - i * wk && w.start < s0 - (i - 1) * wk);
+  let i = has(0) ? 0 : 1, n = 0;
+  while (has(i)) { n++; i++; }
+  return n;
+}
+
+/* ---- Confeti para los récords ---- */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#ff7a1a', '#ffffff', '#ffb020', '#ff9a4d'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    p.style.left = Math.random() * 100 + '%';
+    p.style.background = cols[i % cols.length];
+    p.style.animationDelay = (Math.random() * 0.6) + 's';
+    p.style.animationDuration = (1.8 + Math.random() * 1.4) + 's';
+    p.style.setProperty('--x', (Math.random() * 160 - 80) + 'px');
+    p.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 3800);
 }
 
 /** Series de la última vez que se hizo este ejercicio (entrenamientos terminados). */
@@ -117,7 +240,11 @@ function render() {
   let html;
   if (ui.sub) html = renderSub();
   if (!html) { ui.sub = null; html = VIEWS[ui.tab](); }
-  $('#main').innerHTML = html;
+  const main = $('#main');
+  main.innerHTML = html;
+  // Animación de entrada solo al cambiar de pantalla (no al marcar una serie)
+  const key = ui.tab + '|' + (ui.sub ? ui.sub.type + ui.sub.id : '') + '|' + (db.active ? 1 : 0);
+  if (key !== ui.viewKey) { ui.viewKey = key; main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter'); }
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
   if (ui.sub && ui.sub.type === 'exercise') drawChart();
   tick();
@@ -136,13 +263,29 @@ function vEntrenar() {
   const w = db.active;
   if (!w) {
     const last = finished()[0];
-    return `<div class="brand"><img src="icon-192.png" alt=""><span>GYM <b>Go</b></span></div>
-      <p class="muted">¿Qué entrenamos hoy?</p>
-      <button class="btn big primary" data-a="startFree">Empezar entrenamiento libre</button>
+    const s0 = startOfWeek(), weekWs = db.workouts.filter(w => w.start >= s0);
+    const days = new Set(db.workouts.map(w => dayKey(w.start)));
+    const today = dayKey(Date.now()), streak = weekStreak();
+    const strip = ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((l, i) => {
+      const k = dayKey(s0 + i * 86400000 + 3600000 * 12);
+      return `<div class="day ${days.has(k) ? 'on' : ''} ${k === today ? 'today' : ''}"><span>${l}</span><i></i></div>`;
+    }).join('');
+    return `<div class="hero"><img class="bg" src="${esc(heroUrl())}" alt="" crossorigin="anonymous" onerror="this.remove()">
+        <div class="hero-in"><div class="brand"><img src="icon-192.png" alt=""><span>GYM <b>Go</b></span></div>
+        <div class="frase">${FRASES[dayIndex() % FRASES.length]}</div>
+        <div class="muted small">¿Qué entrenamos hoy?</div></div></div>
+      <div class="week card">
+        <div class="row"><b class="grow">Tu semana</b>${streak ? `<span class="streak">🔥 ${streak} ${streak === 1 ? 'semana' : 'semanas'} seguidas</span>` : ''}</div>
+        <div class="strip">${strip}</div>
+        <div class="row small muted"><span class="grow">${weekWs.length} ${weekWs.length === 1 ? 'entreno' : 'entrenos'} · ${weekWs.reduce((n, w) => n + setCount(w), 0)} series</span>
+          <span>${fmtKg(weekWs.reduce((n, w) => n + vol(w), 0))} kg movidos</span></div>
+      </div>
+      <button class="btn big primary pulse" data-a="startFree">Empezar entrenamiento libre</button>
       <h2>Empezar desde una rutina</h2>
       ${db.routines.length ? db.routines.map(r => {
         const lw = finished().find(x => x.routineId === r.id);
-        return `<div class="card row"><div class="grow"><b>${esc(r.name)}</b>
+        const pics = r.items.slice(0, 3).map(it => thumb(exById(it.exId), 'th sm')).join('');
+        return `<div class="card row"><div class="stack">${pics}</div><div class="grow"><b>${esc(r.name)}</b>
           <div class="muted small">${r.items.length} ejercicios${lw ? ' · última vez ' + fmtShort(lw.start) : ''}</div></div>
           <button class="btn primary" data-a="startRoutine" data-id="${r.id}">Empezar</button></div>`;
       }).join('') : `<p class="muted">Aún no tienes rutinas. Créalas en la pestaña <b>Rutinas</b>.</p>`}
@@ -163,7 +306,8 @@ function entryCard(en, i) {
   const prev = lastSetsFor(en.exId);
   const tReps = firstNum(en.target);
   return `<div class="card">
-    <div class="row"><b class="grow ex-name" data-a="openEx" data-id="${en.exId}">${esc(exName(en.exId))}</b>
+    <div class="row"><span data-a="openEx" data-id="${en.exId}">${thumb(exById(en.exId))}</span>
+      <b class="grow ex-name" data-a="openEx" data-id="${en.exId}">${esc(exName(en.exId))}</b>
       ${i > 0 ? `<button class="icon" data-a="moveEntry" data-i="${i}" title="Subir">↑</button>` : ''}
       <button class="icon" data-a="removeEntry" data-i="${i}" title="Quitar">✕</button></div>
     ${en.target ? `<div class="muted small">Objetivo: ${en.sets.length} × ${esc(en.target)} reps</div>` : ''}
@@ -171,7 +315,7 @@ function entryCard(en, i) {
     <div class="sets"><div class="sh"><span>Serie</span><span>Kg</span><span>Reps</span><span></span></div>
     ${en.sets.map((s, j) => {
       const p = prev ? (prev[j] || prev[prev.length - 1]) : null;
-      return `<div class="set ${s.done ? 'done' : ''}"><span class="n">${j + 1}</span>
+      return `<div class="set ${s.done ? 'done' : ''} ${ui.justDone === i + '-' + j ? 'pop' : ''}"><span class="n">${j + 1}</span>
         <input inputmode="decimal" data-f="kg" data-i="${i}" data-j="${j}" value="${esc(s.kg)}" placeholder="${p ? fmtKg(p.kg) : 'kg'}">
         <input inputmode="numeric" data-f="reps" data-i="${i}" data-j="${j}" value="${esc(s.reps)}" placeholder="${p ? p.reps : (tReps || 'reps')}">
         <button class="chk" data-a="toggleSet" data-i="${i}" data-j="${j}" aria-label="Serie hecha">✓</button></div>`;
@@ -224,6 +368,7 @@ function finishWorkout() {
     <div class="tile"><div class="v">${fmtKg(vol(doneW))}</div><div class="l">Kg movidos</div></div></div>
     ${prs.length ? `<h2>🏆 Récords</h2>${prs.map(p => `<div class="pr">${p}</div>`).join('')}` : ''}
     <button class="btn big primary" data-a="closeModal">Cerrar</button>`);
+  if (prs.length) confetti();
 }
 
 /* ============ Vista: Historial ============ */
@@ -286,9 +431,15 @@ function vRoutineEdit(id) {
 
 /* ============ Vista: Ejercicios ============ */
 function vEjercicios() {
+  const groups = MUSCLES.filter(m => db.exercises.some(e => e.muscle === m));
   return `<h1>Ejercicios</h1>
+    <div class="groups">${groups.map(m => `<button class="group ${ui.muscle === m ? 'on' : ''}" data-a="muscle" data-m="${m}">
+      <img class="bg" src="${fedbUrl(MUSCLE_IMG[m])}" alt="" loading="lazy" crossorigin="anonymous" onerror="this.remove()"><span>${m}</span>
+      <small>${db.exercises.filter(e => e.muscle === m).length}</small></button>`).join('')}</div>
     <div class="row"><input data-f="exq" placeholder="Buscar ejercicio…" value="${esc(ui.search)}">
     <button class="btn primary" data-a="newEx">+ Nuevo</button></div>
+    ${ui.muscle ? `<div class="row small" style="margin-top:8px"><span class="grow muted">Mostrando solo <b style="color:var(--text)">${ui.muscle}</b></span>
+      <button class="btn small ghost" data-a="muscle" data-m="">Ver todos</button></div>` : ''}
     <div id="exlist">${exListHtml()}</div>`;
 }
 function exListHtml() {
@@ -297,11 +448,12 @@ function exListHtml() {
   for (const w of db.workouts) for (const e of w.entries) counts[e.exId] = (counts[e.exId] || 0) + 1;
   let out = '';
   for (const m of MUSCLES) {
+    if (ui.muscle && ui.muscle !== m && !q) continue;
     const list = db.exercises.filter(e => e.muscle === m && (!q || e.name.toLowerCase().includes(q)))
       .sort((a, b) => (counts[b.id] || 0) - (counts[a.id] || 0) || a.name.localeCompare(b.name, 'es'));
     if (!list.length) continue;
     out += `<h2>${m}</h2><div class="card" style="padding:0 10px">${list.map(e => `<div class="exrow" data-a="openEx" data-id="${e.id}">
-      <span class="grow">${esc(e.name)}</span><span class="muted small">${counts[e.id] ? counts[e.id] + ' ses.' : ''}</span><span class="muted">›</span></div>`).join('')}</div>`;
+      ${thumb(e)}<span class="grow">${esc(e.name)}</span><span class="muted small">${counts[e.id] ? counts[e.id] + ' ses.' : ''}</span><span class="muted">›</span></div>`).join('')}</div>`;
   }
   return out || '<p class="muted">No hay ningún ejercicio con ese nombre.</p>';
 }
@@ -313,8 +465,21 @@ function vExerciseDetail(id) {
   const used = st.sessions.length || db.routines.some(r => r.items.some(it => it.exId === id))
     || (db.active && db.active.entries.some(e => e.exId === id));
   const M = { e1rm: '1RM estimado', maxKg: 'Peso máximo', volume: 'Volumen' };
-  return `${backBtn()}<h1>${esc(ex.name)}</h1>
-    <p class="muted">${esc(ex.muscle)}</p>
+  const own = hasOwnPhoto(ex), img0 = exImg(ex, 0);
+  const media = img0
+    ? `<div class="media ${!own && ex.img ? 'anim' : ''}">
+        <img src="${esc(img0)}" alt="${esc(ex.name)}" crossorigin="anonymous" data-l="${esc(ex.name[0])}" onerror="imgFail(this)">
+        ${!own && ex.img ? `<img class="f2" src="${esc(exImg(ex, 1))}" alt="" crossorigin="anonymous" onerror="this.remove()">` : ''}
+        <span class="tag">${own ? 'Tu foto' : 'Inicio ↔ final del movimiento'}</span></div>`
+    : `<div class="media empty"><span>📷</span><p class="small muted">Sin foto. Puedes poner una tuya de la máquina de tu gimnasio.</p></div>`;
+  return `${backBtn()}${media}<h1 style="margin-top:12px">${esc(ex.name)}</h1>
+    <p class="muted" style="margin-top:-8px">${esc(ex.muscle)}</p>
+    <a class="btn big primary" href="${esc(videoUrl(ex))}" target="_blank" rel="noopener">▶ ${ex.video ? 'Ver mi vídeo de técnica' : 'Ver técnica en YouTube'}</a>
+    <div class="row">
+      <button class="btn grow" data-a="exPhoto">📷 ${own ? 'Cambiar mi foto' : 'Poner mi foto'}</button>
+      ${own ? `<button class="btn ghost" data-a="exPhotoDel">Quitar</button>` : ''}
+      <input type="file" id="exPhotoFile" accept="image/*" class="hidden">
+    </div>
     <div class="tiles">
       <div class="tile"><div class="v">${st.sessions.length ? fmtKg(st.maxKg) + ' kg' : '—'}</div><div class="l">Peso máximo</div></div>
       <div class="tile"><div class="v">${st.sessions.length ? fmtKg(st.e1rm) + ' kg' : '—'}</div><div class="l">1RM estimado</div></div>
@@ -329,7 +494,7 @@ function vExerciseDetail(id) {
       <div class="row"><b class="grow">${fmtDate(s.date)}</b><span class="muted small">1RM ≈ ${fmtKg(s.e1rm)} kg</span></div>
       <div class="small">${setsTxt(s.sets)}</div></div>`).join('') : '<p class="muted">Aún no has hecho este ejercicio.</p>'}
     <h2>Opciones</h2>
-    <button class="btn big ghost" data-a="renameEx">Cambiar nombre o grupo muscular</button>
+    <button class="btn big ghost" data-a="renameEx">Cambiar nombre, grupo o vídeo</button>
     ${used ? '' : '<button class="btn big ghost danger" data-a="delEx">Borrar ejercicio</button>'}`;
 }
 
@@ -399,9 +564,17 @@ function vAjustes() {
       <input inputmode="numeric" data-f="rest" value="${db.settings.rest}">
       <p class="muted small">Al marcar una serie con ✓ empieza la cuenta atrás. Al terminar, el móvil vibra y suena un aviso.</p>
     </div>
+    <h2>Foto de portada</h2>
+    <div class="card">
+      <div class="cover-prev"><img class="bg" src="${esc(heroUrl())}" alt="" crossorigin="anonymous" onerror="this.remove()"></div>
+      <p class="muted small">${fotos.hero ? 'Estás usando tu foto.' : 'Ahora cambia sola cada día. Puedes poner una foto tuya (de tu gimnasio, por ejemplo).'}</p>
+      <button class="btn big" data-a="heroPhoto">📷 ${fotos.hero ? 'Cambiar mi foto' : 'Poner mi foto'}</button>
+      ${fotos.hero ? '<button class="btn big ghost" data-a="heroReset">Volver a las fotos automáticas</button>' : ''}
+      <input type="file" id="heroFile" accept="image/*" class="hidden">
+    </div>
     <h2>Copia de seguridad</h2>
     <div class="card">
-      <p class="small">Tus datos se guardan solo en este móvil (${n} entrenamientos, ${db.routines.length} rutinas).
+      <p class="small">Tus datos se guardan solo en este móvil (${n} entrenamientos, ${db.routines.length} rutinas${Object.keys(fotos.ex).length + (fotos.hero ? 1 : 0) ? ', ' + (Object.keys(fotos.ex).length + (fotos.hero ? 1 : 0)) + ' fotos tuyas' : ''}). La copia incluye tus fotos.
       Descarga una copia de vez en cuando y guárdala en Drive por si cambias de móvil o se borran los datos del navegador.</p>
       <button class="btn big primary" data-a="export">Descargar copia</button>
       <button class="btn big" data-a="import">Restaurar una copia</button>
@@ -409,7 +582,7 @@ function vAjustes() {
     </div>
     <h2>Zona peligrosa</h2>
     <button class="btn big ghost danger" data-a="wipe">Borrar todos los datos</button>
-    <p class="muted small" style="text-align:center">GYM Go · v2</p>`;
+    <p class="muted small" style="text-align:center">GYM Go · v3<br>Fotos de ejercicios: free-exercise-db (dominio público)</p>`;
 }
 
 const VIEWS = { entrenar: vEntrenar, historial: vHistorial, rutinas: vRutinas, ejercicios: vEjercicios, ajustes: vAjustes };
@@ -439,7 +612,7 @@ function pickListHtml() {
   let lastM = '';
   for (const e of list) {
     if (e.muscle !== lastM) { out += `<h2>${esc(e.muscle)}</h2>`; lastM = e.muscle; }
-    out += `<div class="exrow" data-a="pickEx" data-id="${e.id}"><span class="grow">${esc(e.name)}</span><span class="muted">+</span></div>`;
+    out += `<div class="exrow" data-a="pickEx" data-id="${e.id}">${thumb(e, 'th sm')}<span class="grow">${esc(e.name)}</span><span class="muted">+</span></div>`;
   }
   return out;
 }
@@ -448,6 +621,9 @@ function exerciseForm(ex) {
   showModal(`<h3>${ex ? 'Editar ejercicio' : 'Nuevo ejercicio'}</h3>
     <label>Nombre</label><input id="nxName" value="${ex ? esc(ex.name) : ''}" autocomplete="off">
     <label>Grupo muscular</label><select id="nxMuscle">${MUSCLES.map(m => `<option ${ex && ex.muscle === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+    <label>Enlace a tu vídeo de técnica (opcional)</label>
+    <input id="nxVideo" type="url" inputmode="url" value="${ex ? esc(ex.video || '') : ''}" placeholder="https://youtube.com/…" autocomplete="off">
+    <p class="muted small">Si lo dejas vacío, «Ver técnica» busca el ejercicio en YouTube.</p>
     <button class="btn big primary" data-a="saveEx" data-id="${ex ? ex.id : ''}">Guardar</button>
     <button class="btn big ghost" data-a="closeModal">Cancelar</button>`);
   setTimeout(() => { const i = $('#nxName'); if (i && !ex) i.focus(); }, 50);
@@ -473,13 +649,16 @@ function renderRest() {
   }
   if (ui.restMode !== 'run') {
     ui.restMode = 'run'; el.className = '';
-    el.innerHTML = `<div class="bar"></div><div class="grow"><div class="small muted">Descanso</div><div class="clock"></div></div>
+    el.innerHTML = `<svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="rbg"/>
+        <circle cx="22" cy="22" r="19" class="rfg" pathLength="100" stroke-dasharray="100"/></svg>
+      <div class="grow"><div class="small muted">Descanso</div><div class="clock"></div></div>
       <button class="btn small" data-a="restAdd" data-s="-15">−15</button>
       <button class="btn small" data-a="restAdd" data-s="15">+15</button>
       <button class="btn small primary" data-a="restSkip">Saltar</button>`;
   }
   el.querySelector('.clock').textContent = fmtClock(left * 1000);
-  el.querySelector('.bar').style.width = Math.max(0, Math.min(100, (left / ui.restTotal) * 100)) + '%';
+  const left100 = Math.max(0, Math.min(100, ((ui.restEnd - Date.now()) / 1000 / ui.restTotal) * 100));
+  el.querySelector('.rfg').style.strokeDashoffset = left100; // el anillo se va llenando hasta completar el descanso
 }
 function alarm() {
   if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
@@ -563,7 +742,9 @@ const A = {
     // Si la siguiente serie está vacía, le copiamos el peso para ir más rápido
     const nx = en.sets[j + 1];
     if (nx && nx.kg === '' && !(prev && prev[j + 1])) nx.kg = s.kg;
-    save(); startRest(); render();
+    ui.justDone = i + '-' + j;
+    save(); startRest(); render(); ui.justDone = null;
+    if (navigator.vibrate) navigator.vibrate(30);
   },
   finish: finishWorkout,
   cancelWk() {
@@ -601,24 +782,35 @@ const A = {
   newEx() { exerciseForm(null); },
   renameEx() { exerciseForm(exById(ui.sub.id)); },
   saveEx(t) {
-    const name = $('#nxName').value.trim(), muscle = $('#nxMuscle').value;
+    const name = $('#nxName').value.trim(), muscle = $('#nxMuscle').value, video = $('#nxVideo').value.trim();
     if (!name) { toast('Escribe un nombre'); return; }
     if (db.exercises.some(e => e.name.toLowerCase() === name.toLowerCase() && e.id !== t.dataset.id)) { toast('Ya existe un ejercicio con ese nombre'); return; }
-    if (t.dataset.id) Object.assign(exById(t.dataset.id), { name, muscle });
-    else db.exercises.push({ id: uid(), name, muscle });
+    if (video && !/^https?:\/\//i.test(video)) { toast('El enlace del vídeo debe empezar por https://'); return; }
+    if (t.dataset.id) Object.assign(exById(t.dataset.id), { name, muscle, video });
+    else db.exercises.push({ id: uid(), name, muscle, img: IMG[name] || '', video });
     save(); closeModal(); render(); toast('Guardado');
   },
   delEx() {
     const ex = exById(ui.sub.id);
     if (!confirm(`¿Borrar el ejercicio «${ex.name}»?`)) return;
-    db.exercises = db.exercises.filter(e => e.id !== ex.id); save(); goBack();
+    db.exercises = db.exercises.filter(e => e.id !== ex.id); save();
+    if (fotos.ex[ex.id]) { delete fotos.ex[ex.id]; saveFotos(); }
+    goBack();
   },
+  muscle(t) { ui.muscle = ui.muscle === t.dataset.m ? '' : t.dataset.m; render(); },
+  exPhoto() { $('#exPhotoFile').click(); },
+  exPhotoDel() {
+    if (!confirm('¿Quitar tu foto? Volverá a salir la foto de la base de ejercicios, si la hay.')) return;
+    delete fotos.ex[ui.sub.id]; saveFotos(); render();
+  },
+  heroPhoto() { $('#heroFile').click(); },
+  heroReset() { fotos.hero = ''; saveFotos(); render(); toast('Portada automática'); },
   metric(t) { ui.chartMetric = t.dataset.k; render(); },
 
   pickEx(t) { const cb = ui.pick; closeModal(); if (cb) cb(t.dataset.id); },
   pickCreate() {
     const name = ui.pickQ.trim(); if (!name) return;
-    const ex = { id: uid(), name, muscle: $('#pkMuscle').value };
+    const ex = { id: uid(), name, muscle: $('#pkMuscle').value, img: IMG[name] || '', video: '' };
     db.exercises.push(ex); save();
     const cb = ui.pick; closeModal(); if (cb) cb(ex.id);
   },
@@ -627,7 +819,7 @@ const A = {
   restAdd(t) { ui.restEnd += (+t.dataset.s) * 1000; ui.restTotal = Math.max(ui.restTotal, Math.ceil((ui.restEnd - Date.now()) / 1000)); renderRest(); },
 
   export() {
-    const blob = new Blob([JSON.stringify(db, null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(Object.assign({}, db, { fotos }), null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `gymgo-copia-${new Date().toISOString().slice(0, 10)}.json`;
@@ -638,7 +830,7 @@ const A = {
   wipe() {
     if (!confirm('¿Borrar TODOS los datos (historial, rutinas y ejercicios)?')) return;
     if (!confirm('¿Seguro? Esto no se puede deshacer. Descarga antes una copia si la quieres.')) return;
-    db = seed(); stopRest(); save(); render(); toast('Datos borrados');
+    db = seed(); fotos = { hero: '', ex: {} }; saveFotos(); stopRest(); save(); render(); toast('Datos borrados');
   },
 };
 
@@ -679,13 +871,25 @@ document.addEventListener('input', e => {
 });
 
 document.addEventListener('change', e => {
-  if (e.target.id !== 'importFile') return;
-  const file = e.target.files[0];
+  const id = e.target.id, file = e.target.files && e.target.files[0];
   if (!file) return;
+  if (id === 'exPhotoFile' || id === 'heroFile') {
+    const exId = ui.sub && ui.sub.id;
+    compressPhoto(file, id === 'heroFile' ? 1080 : 720).then(data => {
+      const old = id === 'heroFile' ? fotos.hero : fotos.ex[exId];
+      if (id === 'heroFile') fotos.hero = data; else fotos.ex[exId] = data;
+      if (!saveFotos()) { if (id === 'heroFile') fotos.hero = old || ''; else if (old) fotos.ex[exId] = old; else delete fotos.ex[exId]; return; }
+      render(); toast('📷 Foto guardada');
+    }).catch(() => toast('No se pudo leer esa foto'));
+    e.target.value = '';
+    return;
+  }
+  if (id !== 'importFile') return;
   file.text().then(txt => {
     const d = JSON.parse(txt);
     if (!d || !Array.isArray(d.exercises) || !Array.isArray(d.workouts)) throw new Error('formato');
     if (!confirm(`La copia tiene ${d.workouts.length} entrenamientos y ${(d.routines || []).length} rutinas. ¿Sustituir los datos actuales por la copia?`)) return;
+    if (d.fotos && d.fotos.ex) { fotos = { hero: d.fotos.hero || '', ex: d.fotos.ex }; saveFotos(); }
     db = normalize(d); save(); render(); toast('Copia restaurada');
   }).catch(() => toast('Ese archivo no es una copia válida'));
   e.target.value = '';

@@ -51,6 +51,21 @@ App GYM/
   mejor volumen) y gráfica de progreso.
 - Ajustes: segundos de descanso, copia de seguridad, borrar datos.
 
+## Funciones de la v3 (2026-12-18): fotos y más movimiento
+- Idea de Sergio, tomando como referencia la web de su gimnasio (Fitness Park): tarjetas con foto por zona y textos con energía.
+  De otras apps o webs se cogen ideas, nunca sus fotos ni vídeos.
+- **Fotos de ejercicios**: base libre free-exercise-db (github.com/yuhonas/free-exercise-db, licencia Unlicense = dominio público).
+  Se enlazan desde `raw.githubusercontent.com` (no se copian al repositorio). Tabla `IMG` (nombre → id) en `app.js`;
+  cada ejercicio guarda su id en `ex.img`. Cada id tiene `0.jpg` (inicio) y `1.jpg` (final): en la ficha se alternan como animación.
+  El service worker las guarda en la caché `gymgo-fotos` la primera vez que se ven (sin conexión después).
+  Las `<img>` llevan `crossorigin="anonymous"` para que la caché no guarde respuestas opacas.
+- **Fotos propias** (portada y por ejercicio): se comprimen a JPEG y van en otra clave, `appgym.fotos.v1`; la copia de seguridad las incluye.
+- **Vídeo**: botón «Ver técnica» → enlace propio del ejercicio (`ex.video`) o búsqueda en YouTube.
+- **Entrenar**: portada con foto que cambia cada día (`HERO_IMG`), frase del día (`FRASES`), «Tu semana» con días entrenados y racha de semanas.
+- **Ejercicios**: tarjetas con foto por grupo muscular (`MUSCLE_IMG`) que filtran la lista; miniaturas en listas, selector y entrenamiento.
+- **Movimiento**: entrada animada al cambiar de pantalla, rebote al marcar una serie, anillo en el descanso, confeti en récords.
+  Todo se desactiva con «reducir movimiento» del sistema.
+
 ## Reglas al modificar
 - **Cada vez que se cambie un archivo de la app, subir el número de `CACHE` en `sw.js`** (p. ej. `appgym-v2`);
   si no, el móvil seguirá mostrando la versión vieja.
