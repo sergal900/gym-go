@@ -1,0 +1,41 @@
+# Proyecto: App GYM
+
+App personal de Sergio para llevar el registro del gimnasio: ejercicios, rutinas, series, cargas y progreso.
+
+## Idioma
+- Responder y escribir siempre en castellano (también los textos de la app).
+
+## Decisiones tomadas (2026-12-18)
+- **PWA** (app web instalable en el móvil), **solo para Sergio**, unidades en **kg**.
+- Sin servidor ni cuentas: los datos se guardan en el `localStorage` del móvil (clave `appgym.v1`).
+  Copia de seguridad con exportar/importar JSON en Ajustes.
+- HTML + CSS + JavaScript sin frameworks ni compilación: se edita y se sube tal cual.
+
+## Archivos
+```
+App GYM/
+├── index.html      ← estructura y barra inferior
+├── styles.css      ← estilos (tema oscuro, pensado para móvil)
+├── app.js          ← toda la lógica (datos, vistas, acciones, temporizador, gráfica)
+├── sw.js           ← service worker (funciona sin conexión)
+├── manifest.json   ← datos para instalar la app
+├── icon-192.png / icon-512.png
+└── tools/
+    ├── make-icons.js  ← regenera los iconos (node tools/make-icons.js)
+    └── serve.js       ← servidor local de pruebas (node tools/serve.js → http://localhost:8080)
+```
+
+## Funciones de la v1
+- Entrenar: libre o desde una rutina; series con kg/reps, «Última vez» y valores previos como sugerencia;
+  ✓ marca la serie y arranca el descanso (vibración + pitido); pantalla siempre encendida; resumen y récords al terminar.
+- Historial: lista y detalle de entrenamientos, borrar, guardar como rutina.
+- Rutinas: crear, ordenar, series × reps objetivo.
+- Ejercicios: lista por grupo muscular, crear/editar, detalle con récords (peso máx., 1RM estimado por Epley,
+  mejor volumen) y gráfica de progreso.
+- Ajustes: segundos de descanso, copia de seguridad, borrar datos.
+
+## Reglas al modificar
+- **Cada vez que se cambie un archivo de la app, subir el número de `CACHE` en `sw.js`** (p. ej. `appgym-v2`);
+  si no, el móvil seguirá mostrando la versión vieja.
+- No romper el formato de datos guardados: si cambia, añadir la conversión en `normalize()` de `app.js`.
+- Probar antes de entregar: sin errores en consola y revisando capturas a tamaño de móvil.
