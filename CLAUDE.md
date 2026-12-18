@@ -11,6 +11,12 @@ App personal de Sergio para llevar el registro del gimnasio: ejercicios, rutinas
   Copia de seguridad con exportar/importar JSON en Ajustes.
 - HTML + CSS + JavaScript sin frameworks ni compilación: se edita y se sube tal cual.
 
+## Publicación
+- App en línea: https://sergal900.github.io/app-gym/ (GitHub Pages, rama `main`, carpeta raíz).
+- Repositorio público: https://github.com/sergal900/app-gym (solo código; los datos de entrenos no se suben nunca).
+- GitHub CLI portable en `%LOCALAPPDATA%\gh-cli\bin\gh.exe` (no está en el PATH), sesión de la cuenta `sergal900`.
+- Para publicar un cambio: subir `CACHE` en `sw.js`, `git commit` y `git push`; GitHub Pages tarda ~1 min.
+
 ## Archivos
 ```
 App GYM/
